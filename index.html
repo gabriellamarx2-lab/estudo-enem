@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Estudo ENEM — Plataforma de Revisão e Turmas</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎓</text></svg>">
+  <style>
+    :root {
+      --bg-app: #0b141a;
+      --bg-panel: #111b21;
+      --bg-header: #202c33;
+      --bg-input: #2a3942;
+      --bubble-out: #005c4b;
+      --bubble-in: #202c33;
+      --text-main: #e9edef;
+      --text-muted: #8696a0;
+      --accent: #00a884;
+      --accent-hover: #06cf9c;
+      --blue-check: #53bdeb;
+      --border: #222d34;
+      --danger: #ef4444;
+    }
+
+    body.light {
+      --bg-app: #efeae2;
+      --bg-panel: #ffffff;
+      --bg-header: #f0f2f5;
+      --bg-input: #ffffff;
+      --bubble-out: #d9fdd3;
+      --bubble-in: #ffffff;
+      --text-main: #111b21;
+      --text-muted: #667781;
+      --accent: #008069;
+      --accent-hover: #017561;
+      --blue-check: #53bdeb;
+      --border: #e9edef;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    html, body { height: 100%; background: var(--bg-app); color: var(--text-main); overflow: hidden; }
+
+    /* TELA DE LOGIN / ENTRADA NA TURMA */
+    #login-screen {
+      position: fixed; inset: 0; background: var(--bg-app);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 20;
+    }
+    .login-card {
+      width: 100%; max-width: 410px; background: var(--bg-panel);
+      border: 1px solid var(--border); border-radius: 16px; padding: 24px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .brand-badge {
+      width: 44px; height: 44px; border-radius: 12px; background: var(--accent);
+      display: flex; align-items: center; justify-content: center; font-size: 22px; color: #fff;
+    }
+    .brand h1 { font-size: 19px; font-weight: 700; }
+    .brand p { font-size: 12px; color: var(--text-muted); }
+
+    .field-label { display: block; font-size: 12px; color: var(--text-muted); margin: 14px 0 6px; font-weight: 600; }
+    .role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .role-btn {
+      padding: 12px; border-radius: 10px; border: 1.5px solid var(--border);
+      background: var(--bg-header); color: var(--text-main); cursor: pointer;
+      text-align: left; transition: 0.15s;
+    }
+    .role-btn.active { border-color: var(--accent); background: rgba(0, 168, 132, 0.15); }
+    .role-btn strong { display: block; font-size: 14px; }
+    .role-btn span { font-size: 11px; color: var(--text-muted); }
+
+    .input-row { display: flex; gap: 8px; }
+    input[type="text"] {
+      width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg-input); color: var(--text-main); font-size: 14px; outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--accent); }
+
+    .btn {
+      border: none; border-radius: 10px; padding: 11px 14px; font-size: 14px;
+      font-weight: 600; cursor: pointer; transition: 0.15s;
+    }
+    .btn-primary { width: 100%; background: var(--accent); color: #fff; margin-top: 18px; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary { background: var(--bg-header); color: var(--text-main); border: 1px solid var(--border); white-space: nowrap; }
+
+    /* APP PRINCIPAL DE CHAT */
+    #chat-screen {
+      display: none; flex-direction: column; height: 100dvh; max-width: 720px;
+      margin: 0 auto; background: var(--bg-app); border-left: 1px solid var(--border); border-right: 1px solid var(--border);
+    }
+
+    .chat-header {
+      background: var(--bg-header); padding: 10px 14px; display: flex; align-items: center;
+      justify-content: space-between; border-bottom: 1px solid var(--border); gap: 8px;
+    }
+    .peer-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .avatar {
+      width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: #fff;
+      display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0;
+    }
+    .peer-text { min-width: 0; }
+    .peer-text h2 { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .peer-text p { font-size: 12px; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .header-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .icon-btn {
+      background: transparent; border: 1px solid var(--border); color: var(--text-main);
+      padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .icon-btn.panic { border-color: var(--accent); color: var(--accent); }
+
+    /* ÁREA DE MENSAGENS */
+    #messages {
+      flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px;
+      background-image: radial-gradient(rgba(134, 150, 160, 0.12) 1px, transparent 0);
+      background-size: 20px 20px;
+    }
+    .msg {
+      max-width: 80%; padding: 8px 11px; border-radius: 12px; position: relative;
+      font-size: 14.5px; line-height: 1.4; word-wrap: break-word;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.18);
+    }
+    .msg.out { align-self: flex-end; background: var(--bubble-out); border-top-right-radius: 3px; }
+    .msg.in { align-self: flex-start; background: var(--bubble-in); border-top-left-radius: 3px; }
+
+    .reply-box {
+      background: rgba(0,0,0,0.18); border-left: 3px solid var(--accent);
+      padding: 5px 8px; border-radius: 6px; margin-bottom: 6px; font-size: 12px; color: var(--text-muted);
+    }
+    .msg img { max-width: 100%; border-radius: 8px; margin-top: 4px; display: block; }
+    .msg audio { max-width: 230px; height: 34px; margin-top: 4px; }
+
+    .msg-meta {
+      display: flex; align-items: center; justify-content: flex-end; gap: 5px;
+      font-size: 11px; color: var(--text-muted); margin-top: 4px;
+    }
+    .ticks { font-weight: 700; letter-spacing: -1px; }
+    .ticks.read { color: var(--blue-check); }
+
+    .msg-actions {
+      display: flex; gap: 6px; margin-top: 4px; opacity: 0.75; font-size: 11px;
+    }
+    .msg-actions button {
+      background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 12px; padding: 0 2px;
+    }
+    .reaction-badge {
+      display: inline-block; background: var(--bg-header); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1px 6px; font-size: 12px; margin-top: 4px;
+    }
+
+    /* BARRA DE CITAÇÃO E INPUT */
+    #reply-preview {
+      display: none; background: var(--bg-header); padding: 8px 14px;
+      border-top: 1px solid var(--border); justify-content: space-between; align-items: center; font-size: 12.5px;
+    }
+    .chat-footer {
+      background: var(--bg-header); padding: 8px 10px; display: flex; align-items: center; gap: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .tool-btn {
+      width: 38px; height: 38px; border-radius: 50%; border: none; background: var(--bg-input);
+      color: var(--text-main); font-size: 17px; cursor: pointer; flex-shrink: 0;
+    }
+    .tool-btn.recording { background: var(--danger); color: #fff; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+
+    .send-btn {
+      width: 40px; height: 40px; border-radius: 50%; border: none; background: var(--accent);
+      color: #fff; font-size: 17px; cursor: pointer; flex-shrink: 0;
+    }
+
+    /* MODO DISFARCE: SIMULADO ENEM */
+    #panic-screen {
+      display: none; position: fixed; inset: 0; background: #f8fafc; color: #0f172a;
+      z-index: 50; overflow-y: auto; padding: 20px;
+    }
+    .enem-wrap { max-width: 760px; margin: 0 auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 24px; }
+    .enem-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #1d4ed8; padding-bottom: 12px; margin-bottom: 18px; }
+    .enem-tag { background: #1d4ed8; color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+    .enem-title { font-size: 18px; font-weight: 700; cursor: pointer; user-select: none; }
+    .enem-q { font-size: 15px; line-height: 1.6; margin-bottom: 16px; color: #1e293b; }
+    .enem-opt {
+      display: block; width: 100%; text-align: left; padding: 12px 14px; margin-bottom: 10px;
+      border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; cursor: pointer; font-size: 14px;
+    }
+    .enem-opt:hover { background: #eff6ff; border-color: #3b82f6; }
+    .enem-opt.correct { background: #dcfce7; border-color: #16a34a; font-weight: 600; }
+    .enem-opt.wrong { background: #fee2e2; border-color: #dc2626; }
+  </style>
+</head>
+<body>
+
+  <!-- TELA DE ENTRADA -->
+  <div id="login-screen">
+    <div class="login-card">
+      <div class="brand">
+        <div class="brand-badge">🎓</div>
+        <div>
+          <h1>Estudo ENEM 2026</h1>
+          <p>Sala de revisão sincronizada em tempo real</p>
+        </div>
+      </div>
+
+      <label class="field-label">1. Quem está entrando agora?</label>
+      <div class="role-grid">
+        <button type="button" class="role-btn active" id="role-1" onclick="selectRole('1')">
+          <strong>Aluno(a) 1</strong>
+          <span>Você (criador da sala)</span>
+        </button>
+        <button type="button" class="role-btn" id="role-2" onclick="selectRole('2')">
+          <strong>Aluno(a) 2</strong>
+          <span>Sua namorada (convidada)</span>
+        </button>
+      </div>
+
+      <label class="field-label">2. Seu apelido na sala</label>
+      <input type="text" id="display-name" placeholder="Ex: Gabi ou Amor" />
+
+      <label class="field-label">3. Código da Turma (use o mesmo nos 2 celulares)</label>
+      <div class="input-row">
+        <input type="text" id="room-code" value="ENEM-2026" placeholder="Ex: ENEM-2026" />
+        <button type="button" class="btn btn-secondary" onclick="copyInviteLink()">Copiar Link</button>
+      </div>
+
+      <button type="button" class="btn btn-primary" onclick="enterRoom()">Entrar na Sala de Estudos</button>
+    </div>
+  </div>
+
+  <!-- TELA DO BATE-PAPO -->
+  <div id="chat-screen">
+    <header class="chat-header">
+      <div class="peer-info">
+        <div class="avatar" id="peer-avatar">A2</div>
+        <div class="peer-text">
+          <h2 id="peer-title">Aluno(a) 2 • Turma ENEM-2026</h2>
+          <p id="peer-status">Conectando à turma...</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" onclick="copyInviteLink()" title="Copiar link para enviar a ela">Convidar</button>
+        <button class="icon-btn" onclick="toggleTheme()" title="Claro/Escuro">Tema</button>
+        <button class="icon-btn panic" onclick="togglePanic(true)" title="Atalho: ESC">Simulado</button>
+      </div>
+    </header>
+
+    <main id="messages"></main>
+
+    <div id="reply-preview">
+      <span id="reply-text">Respondendo...</span>
+      <button onclick="cancelReply()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-weight:700;">✕</button>
+    </div>
+
+    <footer class="chat-footer">
+      <input type="file" id="image-input" accept="image/*" hidden onchange="sendImage(event)" />
+      <button class="tool-btn" onclick="document.getElementById('image-input').click()" title="Enviar foto">📷</button>
+      <button class="tool-btn" id="mic-btn" onclick="toggleRecord()" title="Gravar áudio">🎤</button>
+      <input type="text" id="msg-input" placeholder="Escreva sua anotação..." oninput="handleTyping()" onkeydown="if(event.key==='Enter') sendText()" />
+      <button class="send-btn" onclick="sendText()">➤</button>
+    </footer>
+  </div>
+
+  <!-- TELA DISFARCE: SIMULADO OFICIAL ENEM -->
+  <div id="panic-screen">
+    <div class="enem-wrap">
+      <div class="enem-top">
+        <span class="enem-title" onclick="togglePanic(false)" title="Clique aqui para voltar ao chat">Questão 01 — Ciências Humanas e suas Tecnologias</span>
+        <span class="enem-tag">SIMULADO ENEM 2026</span>
+      </div>
+      <p class="enem-q">
+        <strong>(ENEM)</strong> Na filosofia contemporânea, o conceito de <em>esfera pública</em> desenvolvido por Jürgen Habermas refere-se ao espaço social no qual os cidadãos debatem livremente questões de interesse coletivo, buscando o entendimento mútuo por meio da ação comunicativa, sem coerção estatal ou mercadológica.
+        <br><br>
+        De acordo com essa perspectiva, o fortalecimento da democracia deliberativa depende diretamente da:
+      </p>
+      <button class="enem-opt" onclick="checkEnem(this, false)">A) Centralização das decisões políticas em conselhos técnicos especializados.</button>
+      <button class="enem-opt" onclick="checkEnem(this, true)">B) Participação argumentativa dos cidadãos em espaços livres de debate público.</button>
+      <button class="enem-opt" onclick="checkEnem(this, false)">C) Substituição do diálogo social por mecanismos exclusivos de mercado.</button>
+      <button class="enem-opt" onclick="checkEnem(this, false)">D) Restrição da liberdade de expressão aos meios de comunicação oficiais.</button>
+      <button class="enem-opt" onclick="checkEnem(this, false)">E) Neutralização das divergências culturais em favor de um pensamento único.</button>
+      <p id="enem-feedback" style="margin-top:14px;font-size:13.5px;color:#334155;"></p>
+    </div>
+  </div>
+
+  <!-- FIREBASE SDK (COMPAT PARA FUNCIONAR DIRETO NO NAVEGADOR) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyDYc4Yx_5rlAtzZ8Aor9SrmZWG01geC4CY",
+      authDomain: "estudo-enem-6f500.firebaseapp.com",
+      databaseURL: "https://estudo-enem-6f500-default-rtdb.firebaseio.com",
+      projectId: "estudo-enem-6f500",
+      storageBucket: "estudo-enem-6f500.firebasestorage.app",
+      messagingSenderId: "785023151519",
+      appId: "1:785023151519:web:2e9019f9736976a7be61aa",
+      measurementId: "G-YGCCLWLPN5"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let myRole = '1';
+    let myName = '';
+    let roomCode = 'ENEM-2026';
+    let replyData = null;
+    let typingTimeout = null;
+    let mediaRecorder = null;
+    let audioChunks = [];
+
+    // Lê parâmetros do link de convite (?turma=ENEM-2026&aluno=2)
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('turma')) document.getElementById('room-code').value = params.get('turma').toUpperCase();
+    if (params.get('aluno') === '2') selectRole('2');
+
+    function selectRole(role) {
+      myRole = role;
+      document.getElementById('role-1').classList.toggle('active', role === '1');
+      document.getElementById('role-2').classList.toggle('active', role === '2');
+    }
+
+    function copyInviteLink() {
+      const code = (document.getElementById('room-code').value || 'ENEM-2026').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      const url = `${window.location.origin}${window.location.pathname}?turma=${encodeURIComponent(code)}&aluno=2`;
+      navigator.clipboard.writeText(url).then(() => {
+        alert('Link de convite copiado! Envie esse link para ela abrir no celular dela.');
+      }).catch(() => {
+        prompt('Copie o link abaixo e envie para ela:', url);
+      });
+    }
+
+    function enterRoom() {
+      roomCode = (document.getElementById('room-code').value || 'ENEM-2026').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      if (!roomCode) roomCode = 'ENEM-2026';
+      myName = document.getElementById('display-name').value.trim() || (myRole === '1' ? 'Aluno(a) 1' : 'Aluno(a) 2');
+
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('chat-screen').style.display = 'flex';
+
+      const peerRole = myRole === '1' ? '2' : '1';
+      document.getElementById('peer-avatar').textContent = 'A' + peerRole;
+      document.getElementById('peer-title').textContent = `Turma ${roomCode}`;
+
+      startRealtimeSync(peerRole);
+    }
+
+    function startRealtimeSync(peerRole) {
+      const roomRef = db.ref(`turmas/${roomCode}`);
+      const myPresenceRef = roomRef.child(`presenca/${myRole}`);
+      const peerPresenceRef = roomRef.child(`presenca/${peerRole}`);
+
+      // Marca presença online
+      myPresenceRef.set({ online: true, typing: false, name: myName, lastSeen: Date.now() });
+      myPresenceRef.onDisconnect().update({ online: false, typing: false, lastSeen: Date.now() });
+
+      // Escuta status dela (online / digitando)
+      peerPresenceRef.on('value', (snap) => {
+        const data = snap.val();
+        const statusEl = document.getElementById('peer-status');
+        const titleEl = document.getElementById('peer-title');
+        if (!data) {
+          statusEl.textContent = 'Aguardando entrada na turma...';
+          return;
+        }
+        if (data.name) titleEl.textContent = `${data.name} • ${roomCode}`;
+        if (data.typing) {
+          statusEl.textContent = 'digitando anotação...';
+        } else if (data.online) {
+          statusEl.textContent = 'Online na plataforma';
+        } else {
+          statusEl.textContent = 'Offline no momento';
+        }
+      });
+
+      // Escuta mensagens em tempo real
+      const msgsRef = roomRef.child('mensagens');
+      msgsRef.limitToLast(100).on('value', (snap) => {
+        const container = document.getElementById('messages');
+        container.innerHTML = '';
+        snap.forEach((child) => {
+          const id = child.key;
+          const m = child.val();
+
+          // Marca como lida se veio do outro celular
+          if (m.sender !== myRole && !m.read) {
+            msgsRef.child(id).update({ read: true });
+          }
+          renderMessage(id, m);
+        });
+        container.scrollTop = container.scrollHeight;
+      });
+    }
+
+    function renderMessage(id, m) {
+      const container = document.getElementById('messages');
+      const div = document.createElement('div');
+      const isOut = m.sender === myRole;
+      div.className = `msg ${isOut ? 'out' : 'in'}`;
+
+      let html = '';
+      if (m.replyTo) {
+        html += `<div class="reply-box"><strong>${escapeHtml(m.replyTo.senderName)}:</strong> ${escapeHtml(m.replyTo.preview)}</div>`;
+      }
+      if (m.type === 'image') {
+        html += `<img src="${m.content}" alt="Material de estudo" />`;
+      } else if (m.type === 'audio') {
+        html += `<audio controls src="${m.content}"></audio>`;
+      } else {
+        html += `<div>${escapeHtml(m.content)}</div>`;
+      }
+
+      if (m.reaction) {
+        html += `<div class="reaction-badge">${m.reaction}</div>`;
+      }
+
+      const time = new Date(m.timestamp || Date.now()).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      const ticks = isOut ? `<span class="ticks ${m.read ? 'read' : ''}">✓✓</span>` : '';
+
+      html += `
+        <div class="msg-meta">
+          <span>${time}</span>
+          ${ticks}
+        </div>
+        <div class="msg-actions">
+          <button onclick="setReply('${escapeAttr(m.senderName)}', '${escapeAttr(m.type === 'text' ? m.content : '[' + m.type + ']')}')">Responder</button>
+          <button onclick="reactMsg('${id}', '❤️')">❤️</button>
+          <button onclick="reactMsg('${id}', '😂')">😂</button>
+          <button onclick="reactMsg('${id}', '👍')">👍</button>
+        </div>
+      `;
+
+      div.innerHTML = html;
+      container.appendChild(div);
+    }
+
+    function sendText() {
+      const input = document.getElementById('msg-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      pushMessage({ type: 'text', content: text });
+      input.value = '';
+      db.ref(`turmas/${roomCode}/presenca/${myRole}/typing`).set(false);
+    }
+
+    function pushMessage(payload) {
+      const msg = {
+        sender: myRole,
+        senderName: myName,
+        timestamp: Date.now(),
+        read: false,
+        ...payload
+      };
+      if (replyData) {
+        msg.replyTo = replyData;
+        cancelReply();
+      }
+      db.ref(`turmas/${roomCode}/mensagens`).push(msg);
+    }
+
+    function handleTyping() {
+      const ref = db.ref(`turmas/${roomCode}/presenca/${myRole}/typing`);
+      ref.set(true);
+      clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(() => ref.set(false), 1500);
+    }
+
+    function setReply(senderName, preview) {
+      replyData = { senderName, preview: preview.slice(0, 60) };
+      document.getElementById('reply-text').textContent = `Respondendo a ${senderName}: ${replyData.preview}`;
+      document.getElementById('reply-preview').style.display = 'flex';
+      document.getElementById('msg-input').focus();
+    }
+
+    function cancelReply() {
+      replyData = null;
+      document.getElementById('reply-preview').style.display = 'none';
+    }
+
+    function reactMsg(id, emoji) {
+      db.ref(`turmas/${roomCode}/mensagens/${id}/reaction`).set(emoji);
+    }
+
+    function sendImage(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 720;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          pushMessage({ type: 'image', content: canvas.toDataURL('image/jpeg', 0.72) });
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    async function toggleRecord() {
+      const btn = document.getElementById('mic-btn');
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+        btn.classList.remove('recording');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        audioChunks = [];
+        mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(audioChunks, { type: 'audio/webm' });
+          const reader = new FileReader();
+          reader.onloadend = () => pushMessage({ type: 'audio', content: reader.result });
+          reader.readAsDataURL(blob);
+          stream.getTracks().forEach(t => t.stop());
+        };
+        mediaRecorder.start();
+        btn.classList.add('recording');
+      } catch (err) {
+        alert('Permita o uso do microfone no navegador para enviar áudio.');
+      }
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle('light');
+    }
+
+    function togglePanic(show) {
+      document.getElementById('panic-screen').style.display = show ? 'block' : 'none';
+    }
+
+    function checkEnem(btn, isCorrect) {
+      document.querySelectorAll('.enem-opt').forEach(b => b.classList.remove('correct', 'wrong'));
+      btn.classList.add(isCorrect ? 'correct' : 'wrong');
+      document.getElementById('enem-feedback').textContent = isCorrect
+        ? 'Gabarito B: Correto! A ação comunicativa exige debate livre e participação argumentativa na esfera pública.'
+        : 'Alternativa incorreta. Releia o trecho sobre "ação comunicativa" e "debate livre" e tente novamente.';
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const panic = document.getElementById('panic-screen');
+        togglePanic(panic.style.display !== 'block');
+      }
+    });
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[s]));
+    }
+    function escapeAttr(str) {
+      return String(str).replace(/['"\\\n\r]/g, ' ');
+    }
+  </script>
+</body>
+</html>
